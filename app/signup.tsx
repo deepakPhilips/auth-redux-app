@@ -11,6 +11,8 @@ import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { signupUser, clearError } from "@/lib/redux/authSlice";
+import { useRealmAuthSession, useRealmUser } from "@/hooks/use-realm-operations";
+import { store } from "@/lib/redux/store";
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -59,6 +61,9 @@ export default function SignupScreen() {
     return true;
   };
 
+  const { saveSession } = useRealmAuthSession();
+  const { saveUser } = useRealmUser();
+
   const handleSignup = async () => {
     if (!validateForm()) return;
 
@@ -72,6 +77,33 @@ export default function SignupScreen() {
     );
 
     if (signupUser.fulfilled.match(result)) {
+      // Save to Realm for offline access
+      try {
+        const state = store.getState();
+        const { user, token } = state.auth;
+        
+        if (user && token) {
+          // Save user data
+          await saveUser({
+            id: user.id,
+            email: user.email,
+            name: user.name,
+          });
+          
+          // Save auth session
+          await saveSession({
+            userId: user.id,
+            token: token,
+            email: user.email,
+          });
+          
+          console.log("✓ New user data saved to Realm");
+        }
+      } catch (err) {
+        console.warn("Failed to save to Realm:", err);
+        // Don't block signup if Realm save fails
+      }
+      
       router.replace("/(tabs)");
     }
   };
@@ -179,6 +211,16 @@ export default function SignupScreen() {
             <TouchableOpacity onPress={handleLogin} disabled={loading}>
               <Text className="text-primary font-semibold">Login</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Offline Info */}
+          <View className="bg-surface rounded-lg p-4 gap-2">
+            <Text className="text-xs font-semibold text-muted uppercase">
+              Offline Storage
+            </Text>
+            <Text className="text-xs text-foreground">
+              💾 Your account data is automatically saved locally for offline access
+            </Text>
           </View>
         </View>
       </ScrollView>

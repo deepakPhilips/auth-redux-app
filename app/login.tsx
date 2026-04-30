@@ -12,6 +12,9 @@ import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { loginUser, clearError } from "@/lib/redux/authSlice";
+import { useRealmAuthSession, useRealmUser } from "@/hooks/use-realm-operations";
+import NetInfo from "@react-native-community/netinfo";
+import { store } from "@/lib/redux/store";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -47,6 +50,9 @@ export default function LoginScreen() {
     return true;
   };
 
+  const { saveSession } = useRealmAuthSession();
+  const { saveUser } = useRealmUser();
+
   const handleLogin = async () => {
     if (!validateForm()) return;
 
@@ -56,6 +62,33 @@ export default function LoginScreen() {
     );
 
     if (loginUser.fulfilled.match(result)) {
+      // Save to Realm for offline access
+      try {
+        const state = store.getState();
+        const { user, token } = state.auth;
+        
+        if (user && token) {
+          // Save user data
+          await saveUser({
+            id: user.id,
+            email: user.email,
+            name: user.name,
+          });
+          
+          // Save auth session
+          await saveSession({
+            userId: user.id,
+            token: token,
+            email: user.email,
+          });
+          
+          console.log("✓ User data saved to Realm");
+        }
+      } catch (err) {
+        console.warn("Failed to save to Realm:", err);
+        // Don't block login if Realm save fails
+      }
+      
       router.replace("/(tabs)");
     }
   };
@@ -154,6 +187,9 @@ export default function LoginScreen() {
               Email: demo@example.com
             </Text>
             <Text className="text-sm text-foreground">Password: password123</Text>
+            <Text className="text-xs text-muted mt-2">
+              💾 Your data is automatically saved offline for access without internet
+            </Text>
           </View>
         </View>
       </ScrollView>
