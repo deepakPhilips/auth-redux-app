@@ -6,15 +6,11 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { loginUser, clearError } from "@/lib/redux/authSlice";
-import { useRealmAuthSession, useRealmUser } from "@/hooks/use-realm-operations";
-import NetInfo from "@react-native-community/netinfo";
-import { store } from "@/lib/redux/store";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -50,9 +46,6 @@ export default function LoginScreen() {
     return true;
   };
 
-  const { saveSession } = useRealmAuthSession();
-  const { saveUser } = useRealmUser();
-
   const handleLogin = async () => {
     if (!validateForm()) return;
 
@@ -62,33 +55,6 @@ export default function LoginScreen() {
     );
 
     if (loginUser.fulfilled.match(result)) {
-      // Save to Realm for offline access
-      try {
-        const state = store.getState();
-        const { user, token } = state.auth;
-        
-        if (user && token) {
-          // Save user data
-          await saveUser({
-            id: user.id,
-            email: user.email,
-            name: user.name,
-          });
-          
-          // Save auth session
-          await saveSession({
-            userId: user.id,
-            token: token,
-            email: user.email,
-          });
-          
-          console.log("✓ User data saved to Realm");
-        }
-      } catch (err) {
-        console.warn("Failed to save to Realm:", err);
-        // Don't block login if Realm save fails
-      }
-      
       router.replace("/(tabs)");
     }
   };
@@ -102,8 +68,8 @@ export default function LoginScreen() {
   return (
     <ScreenContainer className="bg-background">
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1 }}
-        className="flex-1 justify-center px-6 py-8"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+        className="flex-1 px-6 py-8"
       >
         <View className="gap-8">
           {/* Header */}

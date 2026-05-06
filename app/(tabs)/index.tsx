@@ -12,7 +12,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.replace("/login");
+      router.replace("/SearchUsersScreen");
     }
   }, [isAuthenticated]);
 

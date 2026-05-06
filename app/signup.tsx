@@ -11,8 +11,6 @@ import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { signupUser, clearError } from "@/lib/redux/authSlice";
-import { useRealmAuthSession, useRealmUser } from "@/hooks/use-realm-operations";
-import { store } from "@/lib/redux/store";
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -61,9 +59,6 @@ export default function SignupScreen() {
     return true;
   };
 
-  const { saveSession } = useRealmAuthSession();
-  const { saveUser } = useRealmUser();
-
   const handleSignup = async () => {
     if (!validateForm()) return;
 
@@ -77,33 +72,6 @@ export default function SignupScreen() {
     );
 
     if (signupUser.fulfilled.match(result)) {
-      // Save to Realm for offline access
-      try {
-        const state = store.getState();
-        const { user, token } = state.auth;
-        
-        if (user && token) {
-          // Save user data
-          await saveUser({
-            id: user.id,
-            email: user.email,
-            name: user.name,
-          });
-          
-          // Save auth session
-          await saveSession({
-            userId: user.id,
-            token: token,
-            email: user.email,
-          });
-          
-          console.log("✓ New user data saved to Realm");
-        }
-      } catch (err) {
-        console.warn("Failed to save to Realm:", err);
-        // Don't block signup if Realm save fails
-      }
-      
       router.replace("/(tabs)");
     }
   };
@@ -117,8 +85,8 @@ export default function SignupScreen() {
   return (
     <ScreenContainer className="bg-background">
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1 }}
-        className="flex-1 justify-center px-6 py-8"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+        className="flex-1 px-6 py-8"
       >
         <View className="gap-8">
           {/* Header */}
