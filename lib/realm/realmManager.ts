@@ -1,9 +1,19 @@
 /**
  * Realm Manager Service
- * Centralized service for all Realm database operations
+ * Centralized service for all database operations through adapters
  * Handles CRUD operations, queries, and offline data management
+ *
+ * This manager uses the database adapter layer, allowing easy switching
+ * between different database implementations (Realm, SQLite, AsyncStorage, etc.)
  */
 
+import { IDatabaseAdapter, getDatabaseAdapter } from "./databaseAdapter";
+
+/**
+ * IRealmManager Interface
+ * Maintains backward compatibility with existing code
+ * Actually uses underlying database adapters
+ */
 export interface IRealmManager {
   // Initialization
   initialize(): Promise<void>;
@@ -41,37 +51,36 @@ export interface IRealmManager {
   getRealmInstance(): unknown | null;
 }
 
+/**
+ * RealmManager Class
+ * Adapter wrapper that delegates to the current database adapter
+ */
 class RealmManager implements IRealmManager {
-  private isInitialized = false;
+  private adapter: IDatabaseAdapter;
+
+  constructor() {
+    this.adapter = getDatabaseAdapter();
+  }
 
   /**
-   * Initialize (dummy)
+   * Initialize the database adapter
    */
   async initialize(): Promise<void> {
-    this.isInitialized = true;
+    await this.adapter.initialize();
   }
 
   /**
-   * Close (dummy)
+   * Close the database adapter
    */
   async close(): Promise<void> {
-    this.isInitialized = false;
+    await this.adapter.close();
   }
 
   /**
-   * Get Realm instance (dummy)
+   * Get adapter instance data (for Realm compatibility)
    */
   getRealmInstance(): unknown | null {
-    return null;
-  }
-
-  /**
-   * Ensure initialized (dummy)
-   */
-  private ensureInitialized(): void {
-    if (!this.isInitialized) {
-      throw new Error("Realm manager is not initialized. Call initialize() first.");
-    }
+    return this.adapter.getInstanceData();
   }
 
   // ==================== USER OPERATIONS ====================
@@ -79,34 +88,33 @@ class RealmManager implements IRealmManager {
   /**
    * Save or update user
    */
-  async saveUser(user: { id: string; email: string; name: string }): Promise<void> {
-    this.ensureInitialized();
-    void user;
+  async saveUser(user: {
+    id: string;
+    email: string;
+    name: string;
+  }): Promise<void> {
+    await this.adapter.saveUser(user);
   }
 
   /**
    * Get user by ID
    */
   async getUser(userId: string): Promise<any> {
-    this.ensureInitialized();
-    void userId;
-    return null;
+    return await this.adapter.getUser(userId);
   }
 
   /**
    * Get all users
    */
   async getAllUsers(): Promise<any[]> {
-    this.ensureInitialized();
-    return [];
+    return await this.adapter.getAllUsers();
   }
 
   /**
    * Delete user
    */
   async deleteUser(userId: string): Promise<void> {
-    this.ensureInitialized();
-    void userId;
+    await this.adapter.deleteUser(userId);
   }
 
   // ==================== AUTH SESSION OPERATIONS ====================
@@ -119,40 +127,35 @@ class RealmManager implements IRealmManager {
     token: string;
     email: string;
   }): Promise<void> {
-    this.ensureInitialized();
-    void session;
+    await this.adapter.saveAuthSession(session);
   }
 
   /**
    * Get active session
    */
   async getActiveSession(): Promise<any> {
-    this.ensureInitialized();
-    return null;
+    return await this.adapter.getActiveSession();
   }
 
   /**
    * Get session by user ID
    */
   async getSessionByUserId(userId: string): Promise<any> {
-    this.ensureInitialized();
-    void userId;
-    return null;
+    return await this.adapter.getSessionByUserId(userId);
   }
 
   /**
    * Delete session
    */
   async deleteSession(sessionId: string): Promise<void> {
-    this.ensureInitialized();
-    void sessionId;
+    await this.adapter.deleteSession(sessionId);
   }
 
   /**
    * Clear all sessions
    */
   async clearAllSessions(): Promise<void> {
-    this.ensureInitialized();
+    await this.adapter.clearAllSessions();
   }
 
   // ==================== OFFLINE ACTION OPERATIONS ====================
@@ -164,49 +167,44 @@ class RealmManager implements IRealmManager {
     actionType: string;
     payload: any;
   }): Promise<void> {
-    this.ensureInitialized();
-    void action;
+    await this.adapter.queueOfflineAction(action);
   }
 
   /**
    * Get all pending actions
    */
   async getPendingActions(): Promise<any[]> {
-    this.ensureInitialized();
-    return [];
+    return await this.adapter.getPendingActions();
   }
 
   /**
    * Mark action as synced
    */
   async markActionAsSynced(actionId: string): Promise<void> {
-    this.ensureInitialized();
-    void actionId;
+    await this.adapter.markActionAsSynced(actionId);
   }
 
   /**
    * Mark action as failed
    */
   async markActionAsFailed(actionId: string, error: string): Promise<void> {
-    this.ensureInitialized();
-    void actionId;
-    void error;
+    await this.adapter.markActionAsFailed(actionId, error);
   }
 
   /**
    * Clear all synced actions
    */
   async clearSyncedActions(): Promise<void> {
-    this.ensureInitialized();
+    await this.adapter.clearSyncedActions();
   }
 
   // ==================== UTILITY OPERATIONS ====================
 
   /**
-   * Delete all data from Realm
+   * Delete all data
    */
   async deleteAllData(): Promise<void> {
-    this.ensureInitialized();
+    await this.adapter.deleteAllData();
   }
 }
 
